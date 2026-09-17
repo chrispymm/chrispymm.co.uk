@@ -104,9 +104,12 @@ task('deploy:permissions', function () {
 
 desc('Ensures the Kirby scheduler cron entry is installed');
 task('deploy:cron:kirby-scheduler', function () {
-    $cronLine = '* * * * * cd {{current_path}} && php ./vendor/bin/kirby schedule:run >> /dev/null 2>&1';
+    $legacyCronLine = '* * * * * cd {{current_path}} && php ./vendor/bin/kirby schedule:run >> /dev/null 2>&1';
+    $marker = '# chrispymm.co.uk Kirby scheduler';
+    $cronLine = '* * * * * cd {{current_path}} && HTTP_HOST=chrispymm.co.uk HTTPS=on REQUEST_SCHEME=https SERVER_PORT=443 /usr/bin/php ./vendor/bin/kirby schedule:run >> {{deploy_path}}/shared/kirby-scheduler.log 2>&1 ' . $marker;
 
-    run("if crontab -l 2>/dev/null | grep -Fqx '$cronLine'; then exit 0; fi; (crontab -l 2>/dev/null; echo '$cronLine') | crontab -");
+    run("(crontab -l 2>/dev/null | grep -Fvx '$legacyCronLine' | grep -Fv '$marker'; echo '$cronLine') | crontab -");
+    run('cd {{current_path}} && HTTP_HOST=chrispymm.co.uk HTTPS=on REQUEST_SCHEME=https SERVER_PORT=443 /usr/bin/php ./vendor/bin/kirby schedule:list');
 });
 
 desc('Deploys the site');
